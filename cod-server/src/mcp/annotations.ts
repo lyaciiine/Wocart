@@ -30,6 +30,8 @@ import { DANGEROUS_TOOLS } from "./elicit";
  */
 const OPEN_WORLD_TOOLS: ReadonlySet<string> = new Set([
   "uploadLandingPageImage", // fetches agent-supplied public image URLs
+  "uploadProductImage",
+  "uploadStoreImage",
   "handOffOrderToCarrier", // creates the parcel at the carrier's API
 ]);
 
@@ -45,11 +47,23 @@ const IDEMPOTENT_WRITE_TOOLS: ReadonlySet<string> = new Set([
   "unassignTagFromCustomer",
   "archiveOrder", // archiving again keeps the first date
   "unarchiveOrder",
+  "addProductsToCollection", // a product already in it keeps its place
+  "removeProductsFromCollection",
+  "setCollectionProducts",
+  "translateContent", // the same values write the same text
+  "updateStoreSettings",
+  "updateProductImage",
+  "saveMenuItems", // the whole menu as it should read
+  "writeStorePage",
+  "updateStorePageSettings",
+  "resetStorePageText",
+  "saveLegalProfile",
 ]);
 
 /** A registry entry gates read-only access when every required scope is a read scope. */
 function isReadScopeEntry(entry: (typeof TOOL_REGISTRY)[number]): boolean {
-  return entry.requires.every((scope) => scope.endsWith(":read") || scope.endsWith(":read_assigned"));
+  if (entry.writes !== undefined) return !entry.writes;
+  return entry.requires.every((scope) => scope.endsWith(":read") || scope.endsWith(":read_assigned") || scope.endsWith(":view"));
 }
 
 /** Tools selected by at least one write-scope entry — everything the read set does not cover. */
@@ -77,8 +91,8 @@ function deriveAnnotations(name: string): ToolAnnotations {
   };
 }
 
-export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = Object.fromEntries(
-  TOOL_NAMES.map((name) => [name, deriveAnnotations(name)]),
-);
+export const TOOL_ANNOTATIONS: Record<string, ToolAnnotations> = {
+  ...Object.fromEntries(TOOL_NAMES.map((name) => [name, deriveAnnotations(name)])),
+};
 
 export { OPEN_WORLD_TOOLS, IDEMPOTENT_WRITE_TOOLS, WRITE_SCOPE_TOOLS };
